@@ -65,6 +65,12 @@
           <span id="cloudStatusText">檢查雲端連線...</span>
         </div>
 
+        <!-- Manual Sync Now Button -->
+        <button id="manualSyncBtn" onclick="window.manualSyncNow()" title="立即從雲端重新整理資料" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition-all shadow-2xs cursor-pointer">
+          <i id="manualSyncIcon" data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">立即同步</span>
+        </button>
+
         <!-- Export CSV Button -->
         <button onclick="window.openExportModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-xs cursor-pointer">
           <i data-lucide="download" class="w-3.5 h-3.5"></i>
@@ -93,7 +99,7 @@
             <i data-lucide="plus-circle" class="w-5 h-5 text-blue-600"></i>
             新增預約記錄
           </h2>
-          <span class="text-xs text-slate-400">填寫表單自動生成多日排程</span>
+          <span class="text-xs text-slate-400">填寫表單自動生成多日排程（自動避開香港公眾假期）</span>
         </div>
 
         <form id="bookingForm" onsubmit="window.handleFormSubmit(event)" class="space-y-3">
@@ -113,17 +119,18 @@
 
             <div class="lg:col-span-2">
               <label class="block text-xs font-semibold text-slate-700 mb-1">2. 分類 *</label>
-              <select id="categorySelect" required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2 py-2 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-800 font-bold">
+              <select id="categorySelect" required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-800 font-bold">
                 <option value="課程">課程 (黑)</option>
                 <option value="考試">考試 (藍)</option>
                 <option value="租房">租房 (綠)</option>
                 <option value="JV">JV (橙)</option>
+                <option value="Meeting">Meeting (紫)</option>
               </select>
             </div>
 
-            <div class="lg:col-span-3">
+            <div class="lg:col-span-4">
               <label class="block text-xs font-semibold text-slate-700 mb-1">3. 詳細備註 / 名稱</label>
-              <input type="text" id="detailInput" placeholder="例如：數學補習 / 模擬考" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-800">
+              <input type="text" id="detailInput" placeholder="例如：數學補習 / 模擬考 / 內部會議" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-800">
             </div>
 
             <div class="lg:col-span-2">
@@ -171,6 +178,74 @@
       </div>
     </section>
 
+    <!-- MIDDLE SECTION: Collapsible Empty Room Availability Finder -->
+    <section class="w-full">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <!-- Toggle Header -->
+        <button type="button" onclick="window.toggleAvailabilityFinder()" class="w-full px-4 sm:px-5 py-3 bg-gradient-to-r from-teal-50/80 to-emerald-50/60 hover:from-teal-100/80 hover:to-emerald-100/60 transition-all flex items-center justify-between text-left cursor-pointer">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-lg bg-teal-600 text-white flex items-center justify-center shadow-xs">
+              <i data-lucide="search" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">查閱可用房間（空置課室即時篩選）</h2>
+              <p class="text-[11px] text-slate-500">輸入日期範圍、星期與時段，即時找出所有完全無撞期的空置課室</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs font-bold text-teal-700 bg-white px-2.5 py-1 rounded-lg border border-teal-200 shadow-2xs">
+            <span id="finderToggleText">展開搜尋</span>
+            <i id="finderChevronIcon" data-lucide="chevron-down" class="w-4 h-4 transition-transform duration-200"></i>
+          </div>
+        </button>
+
+        <!-- Collapsible Search Panel -->
+        <div id="availabilityFinderPanel" class="hidden border-t border-slate-200 p-4 sm:p-5 bg-slate-50/40 space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+            <div class="lg:col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">查詢開始日期 *</label>
+              <input type="date" id="searchStartDate" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500 text-slate-800">
+            </div>
+            <div class="lg:col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">查詢結束日期 *</label>
+              <input type="date" id="searchEndDate" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500 text-slate-800">
+            </div>
+            <div class="lg:col-span-4">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">指定星期 *（可多選）</label>
+              <div class="grid grid-cols-7 gap-1 text-center">
+                <label class="cursor-pointer"><input type="checkbox" name="searchWeekdays" value="1" checked class="peer sr-only"><div class="py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-600 peer-checked:bg-teal-600 peer-checked:text-white peer-checked:border-teal-600 transition-all">一</div></label>
+                <label class="cursor-pointer"><input type="checkbox" name="searchWeekdays" value="2" class="peer sr-only"><div class="py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-600 peer-checked:bg-teal-600 peer-checked:text-white peer-checked:border-teal-600 transition-all">二</div></label>
+                <label class="cursor-pointer"><input type="checkbox" name="searchWeekdays" value="3" class="peer sr-only"><div class="py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-600 peer-checked:bg-teal-600 peer-checked:text-white peer-checked:border-teal-600 transition-all">三</div></label>
+                <label class="cursor-pointer"><input type="checkbox" name="searchWeekdays" value="4" class="peer sr-only"><div class="py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-600 peer-checked:bg-teal-600 peer-checked:text-white peer-checked:border-teal-600 transition-all">四</div></label>
+                <label class="cursor-pointer"><input type="checkbox" name="searchWeekdays" value="5" class="peer sr-only"><div class="py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-600 peer-checked:bg-teal-600 peer-checked:text-white peer-checked:border-teal-600 transition-all">五</div></label>
+                <label class="cursor-pointer"><input type="checkbox" name="searchWeekdays" value="6" class="peer sr-only"><div class="py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-600 peer-checked:bg-teal-600 peer-checked:text-white peer-checked:border-teal-600 transition-all">六</div></label>
+                <label class="cursor-pointer"><input type="checkbox" name="searchWeekdays" value="0" class="peer sr-only"><div class="py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-600 peer-checked:bg-teal-600 peer-checked:text-white peer-checked:border-teal-600 transition-all">日</div></label>
+              </div>
+            </div>
+            <div class="lg:col-span-1">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">開始時間</label>
+              <select id="searchStartTime" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500 text-slate-800 font-medium"></select>
+            </div>
+            <div class="lg:col-span-1">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">結束時間</label>
+              <select id="searchEndTime" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500 text-slate-800 font-medium"></select>
+            </div>
+            <div class="lg:col-span-2">
+              <button type="button" onclick="window.searchAvailableRooms()" class="w-full bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white font-bold py-2 px-3 rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 text-xs h-[36px] cursor-pointer">
+                <i data-lucide="filter" class="w-3.5 h-3.5"></i>
+                <span>搜尋空置課室</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Search Results Container -->
+          <div id="availabilityResultsContainer" class="hidden pt-2 border-t border-slate-200/80 space-y-2">
+            <div id="availabilitySummaryText" class="text-xs font-bold text-slate-700"></div>
+            <div id="availableRoomsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- BOTTOM SECTION: Calendar View -->
     <section class="w-full flex flex-col space-y-4">
       <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
@@ -208,8 +283,9 @@
           <span class="inline-flex items-center gap-1 text-blue-700 font-semibold"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span> 考試 (藍)</span>
           <span class="inline-flex items-center gap-1 text-emerald-700 font-semibold"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span> 租房 (綠)</span>
           <span class="inline-flex items-center gap-1 text-amber-700 font-semibold"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> JV (橙)</span>
+          <span class="inline-flex items-center gap-1 text-purple-700 font-semibold"><span class="w-2.5 h-2.5 rounded-full bg-purple-600"></span> Meeting (紫)</span>
         </div>
-        <div class="text-[11px] text-slate-400 font-normal">* Rm 23 允許重疊預約；其餘房間嚴格防撞期</div>
+        <div class="text-[11px] text-slate-400 font-normal">* Rm 23 允許重疊預約；系統自動避開香港政府公眾假期</div>
       </div>
 
       <!-- Section: Room Capacity Info -->
@@ -286,6 +362,7 @@
               <option value="考試">考試 (藍)</option>
               <option value="租房">租房 (綠)</option>
               <option value="JV">JV (橙)</option>
+              <option value="Meeting">Meeting (紫)</option>
             </select>
           </div>
           <div>
@@ -306,7 +383,17 @@
           </label>
         </div>
 
-        <button onclick="window.rescheduleBooking()" class="w-full mt-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 rounded-lg text-xs transition-all shadow-xs cursor-pointer">確認變更資料與時間</button>
+        <!-- Reschedule Action Buttons: Single vs Series Batch Update -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
+          <button onclick="window.rescheduleBooking(false)" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 rounded-lg text-xs transition-all shadow-xs cursor-pointer flex items-center justify-center gap-1">
+            <i data-lucide="check" class="w-3.5 h-3.5"></i>
+            <span>僅變更此單一堂數</span>
+          </button>
+          <button id="rescheduleSeriesBtn" onclick="window.rescheduleBooking(true)" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 rounded-lg text-xs transition-all shadow-xs cursor-pointer flex items-center justify-center gap-1">
+            <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+            <span>一次過更新整批系列 (<span id="seriesCountSpan">1</span> 堂)</span>
+          </button>
+        </div>
       </div>
 
       <!-- Option B: Soft Cancel -->
@@ -415,12 +502,52 @@
     let targetBookingId = null;
     let isUnlocked = false;
     let pendingNewBookings = [];
+    let syncTimerId = null;
 
     const API_URL = '/api/bookings';
+    const SYNC_INTERVAL_MS = 60000; // 每 60 秒（1 分鐘）背景自動同步，減少 90%+ 讀取流量
+    const ROOM_ORDER = ['Rm 21', 'Rm 22', 'Rm 23', 'Rm 31', 'Rm 32', 'Rm 41', 'Rm 42'];
+    const ROOM_CAPACITIES = {
+      'Rm 21': 28,
+      'Rm 22': 28,
+      'Rm 23': 20,
+      'Rm 31': 19,
+      'Rm 32': 19,
+      'Rm 41': 35,
+      'Rm 42': 32
+    };
+
+    // 香港政府憲報公布之公眾假期 (包含 2026 年末及 2027 年完整公眾假期)
+    const HK_PUBLIC_HOLIDAYS = {
+      // 2026 年末公眾假期
+      '2026-10-01': '國慶日',
+      '2026-10-19': '重陽節翌日',
+      '2026-12-25': '聖誕節',
+      '2026-12-26': '聖誕節後第一個周日',
+      // 2027 年香港政府憲報公眾假期 (https://www.gov.hk/tc/about/abouthk/holiday/2027.htm)
+      '2027-01-01': '一月一日',
+      '2027-02-06': '農曆年初一',
+      '2027-02-08': '農曆年初三',
+      '2027-02-09': '農曆年初四',
+      '2027-03-26': '耶穌受難節',
+      '2027-03-27': '耶穌受難節翌日',
+      '2027-03-29': '復活節星期一',
+      '2027-04-05': '清明節',
+      '2027-05-01': '勞動節',
+      '2027-05-13': '佛誕',
+      '2027-06-09': '端午節',
+      '2027-07-01': '香港特別行政區成立紀念日',
+      '2027-09-16': '中秋節翌日',
+      '2027-10-01': '國慶日',
+      '2027-10-08': '重陽節',
+      '2027-12-25': '聖誕節',
+      '2027-12-27': '聖誕節後第一個周日'
+    };
 
     window.addEventListener('DOMContentLoaded', () => {
       populateTimeSelects();
       populateRescheduleTimeSelects();
+      populateSearchTimeSelects();
 
       const today = new Date();
       const year = today.getFullYear() < 2026 ? 2026 : today.getFullYear();
@@ -430,20 +557,61 @@
       selectedMonth = month;
 
       const formattedMonth = (selectedMonth + 1).toString().padStart(2, '0');
+      const defaultStart = `${selectedYear}-${formattedMonth}-01`;
+      const defaultEnd = `${selectedYear}-${formattedMonth}-15`;
+
       document.getElementById('monthPicker').value = `${selectedYear}-${formattedMonth}`;
-      document.getElementById('startDateInput').value = `${selectedYear}-${formattedMonth}-01`;
-      document.getElementById('endDateInput').value = `${selectedYear}-${formattedMonth}-15`;
+      document.getElementById('startDateInput').value = defaultStart;
+      document.getElementById('endDateInput').value = defaultEnd;
+      document.getElementById('searchStartDate').value = defaultStart;
+      document.getElementById('searchEndDate').value = defaultEnd;
 
       lockUI();
       loadLocalBookings();
 
+      // 初次載入並啟動省流量自動同步機制
       fetchBookingsFromD1();
-      setInterval(fetchBookingsFromD1, 5000);
-      window.addEventListener('focus', fetchBookingsFromD1);
+      startSyncPolling();
+
+      // Page Visibility API：當分頁被隱藏/最小化時停止輪詢，切回前景時才立即刷新
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          stopSyncPolling();
+        } else {
+          fetchBookingsFromD1();
+          startSyncPolling();
+        }
+      });
 
       renderCalendar();
       lucide.createIcons();
     });
+
+    function startSyncPolling() {
+      stopSyncPolling();
+      syncTimerId = setInterval(() => {
+        if (!document.hidden) {
+          fetchBookingsFromD1();
+        }
+      }, SYNC_INTERVAL_MS);
+    }
+
+    function stopSyncPolling() {
+      if (syncTimerId !== null) {
+        clearInterval(syncTimerId);
+        syncTimerId = null;
+      }
+    }
+
+    // 手動「立即同步」按鈕事件
+    window.manualSyncNow = async function() {
+      const icon = document.getElementById('manualSyncIcon');
+      if (icon) icon.classList.add('animate-spin');
+      await fetchBookingsFromD1(true);
+      if (icon) {
+        setTimeout(() => icon.classList.remove('animate-spin'), 400);
+      }
+    };
 
     /* Modal Close & Open Handlers */
     window.closeCancelRescheduleModal = function() {
@@ -608,13 +776,175 @@
       }
     }
 
+    function populateSearchTimeSelects() {
+      const startSel = document.getElementById('searchStartTime');
+      const endSel = document.getElementById('searchEndTime');
+      if (!startSel || !endSel) return;
+      startSel.innerHTML = ''; endSel.innerHTML = '';
+      for (let h = 7; h <= 23; h++) {
+        for (let m of [0, 30]) {
+          if (h === 23 && m === 30) continue;
+          const timeStr = `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
+          startSel.add(new Option(timeStr, timeStr));
+          endSel.add(new Option(timeStr, timeStr));
+        }
+      }
+      startSel.value = '09:00';
+      endSel.value = '11:00';
+    }
+
+    /* Collapsible Availability Finder Logic */
+    window.toggleAvailabilityFinder = function() {
+      const panel = document.getElementById('availabilityFinderPanel');
+      const chevron = document.getElementById('finderChevronIcon');
+      const toggleText = document.getElementById('finderToggleText');
+      if (!panel) return;
+
+      const isHidden = panel.classList.contains('hidden');
+      if (isHidden) {
+        panel.classList.remove('hidden');
+        if (chevron) chevron.classList.add('rotate-180');
+        if (toggleText) toggleText.textContent = '收起搜尋';
+      } else {
+        panel.classList.add('hidden');
+        if (chevron) chevron.classList.remove('rotate-180');
+        if (toggleText) toggleText.textContent = '展開搜尋';
+      }
+    };
+
+    window.searchAvailableRooms = function() {
+      const startDate = document.getElementById('searchStartDate').value;
+      const endDate = document.getElementById('searchEndDate').value;
+      const startTime = document.getElementById('searchStartTime').value;
+      const endTime = document.getElementById('searchEndTime').value;
+
+      if (!startDate || !endDate) {
+        showToast("請選擇查詢開始與結束日期！", "error");
+        return;
+      }
+
+      if (timeToMinutes(startTime) >= timeToMinutes(endTime)) {
+        showToast("結束時間必須晚於開始時間！", "error");
+        return;
+      }
+
+      const weekdayBoxes = document.querySelectorAll('input[name="searchWeekdays"]:checked');
+      const selectedWeekdays = Array.from(weekdayBoxes).map(cb => parseInt(cb.value));
+
+      if (selectedWeekdays.length === 0) {
+        showToast("請至少勾選一個星期！", "error");
+        return;
+      }
+
+      const { dates: targetDates } = getMatchingDates(startDate, endDate, selectedWeekdays, true);
+      if (targetDates.length === 0) {
+        showToast("在指定的日期範圍內沒有符合所選星期的非假期日期！", "error");
+        return;
+      }
+
+      // 掃描所有房間 (Rm 21 ~ Rm 42)，檢查在所有目標日期及時段內是否完全無衝突
+      const availableRooms = ROOM_ORDER.filter(room => {
+        if (room === 'Rm 23') return true; // Rm 23 特殊可重疊
+        const hasAnyConflict = targetDates.some(date => checkConflict(room, date, startTime, endTime));
+        return !hasAnyConflict;
+      });
+
+      const resultsContainer = document.getElementById('availabilityResultsContainer');
+      const summaryText = document.getElementById('availabilitySummaryText');
+      const roomsGrid = document.getElementById('availableRoomsGrid');
+
+      resultsContainer.classList.remove('hidden');
+      summaryText.innerHTML = `查詢條件：<span class="text-teal-700">${startDate} 至 ${endDate}</span>（共 ${targetDates.length} 天非假期，${startTime} - ${endTime}）｜找到 <span class="text-teal-700 text-sm">${availableRooms.length}</span> 間可用課室：`;
+
+      if (availableRooms.length === 0) {
+        roomsGrid.innerHTML = `
+          <div class="col-span-full p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-semibold flex items-center gap-2">
+            <i data-lucide="alert-circle" class="w-4 h-4"></i>
+            <span>抱歉，所選日期範圍及時段內所有課室均已額滿，請嘗試調整時間或日期。</span>
+          </div>
+        `;
+      } else {
+        roomsGrid.innerHTML = availableRooms.map(room => {
+          const cap = ROOM_CAPACITIES[room] || 20;
+          const specialNote = room === 'Rm 23' ? '<span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-semibold">可重疊預約</span>' : '<span class="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-semibold">完全空置</span>';
+          return `
+            <div class="bg-white border border-teal-200/90 rounded-xl p-3 shadow-2xs flex flex-col justify-between gap-2.5 hover:border-teal-400 transition-all">
+              <div>
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-extrabold text-slate-900">${room}</span>
+                  ${specialNote}
+                </div>
+                <div class="text-xs text-slate-600 mt-1 flex items-center gap-1 font-medium">
+                  <i data-lucide="users" class="w-3.5 h-3.5 text-teal-600"></i>
+                  <span>最多容納 <strong>${cap}</strong> 人</span>
+                </div>
+              </div>
+              <button type="button" onclick="window.applyAvailableRoomToForm('${room}')" class="w-full bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold py-1.5 px-2.5 rounded-lg text-xs transition-all flex items-center justify-center gap-1 shadow-2xs cursor-pointer">
+                <i data-lucide="arrow-up-circle" class="w-3.5 h-3.5"></i>
+                <span>選擇此房間</span>
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      lucide.createIcons();
+    };
+
+    window.applyAvailableRoomToForm = function(room) {
+      const startDate = document.getElementById('searchStartDate').value;
+      const endDate = document.getElementById('searchEndDate').value;
+      const startTime = document.getElementById('searchStartTime').value;
+      const endTime = document.getElementById('searchEndTime').value;
+
+      // 套用房間、日期與時間至上方預約表單
+      document.getElementById('roomSelect').value = room;
+      document.getElementById('startDateInput').value = startDate;
+      document.getElementById('endDateInput').value = endDate;
+      document.getElementById('startTimeSelect').value = startTime;
+      document.getElementById('endTimeSelect').value = endTime;
+
+      // 同步星期勾選狀態
+      const searchBoxes = document.querySelectorAll('input[name="searchWeekdays"]');
+      const formBoxes = document.querySelectorAll('input[name="weekdays"]');
+      searchBoxes.forEach((sb, idx) => {
+        if (formBoxes[idx]) formBoxes[idx].checked = sb.checked;
+      });
+
+      // 平滑捲動至上方預約表單並聚焦備註欄位
+      const formEl = document.getElementById('bookingForm');
+      if (formEl) {
+        formEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      setTimeout(() => {
+        const detailInput = document.getElementById('detailInput');
+        if (detailInput) detailInput.focus();
+      }, 350);
+
+      showToast(`已將 ${room} (${startDate} ~ ${endDate}, ${startTime}-${endTime}) 套用至預約表單！`, "success");
+    };
+
     function timeToMinutes(timeStr) {
       if (!timeStr) return 0;
       const [h, m] = timeStr.split(':').map(Number);
       return h * 60 + m;
     }
 
-    async function fetchBookingsFromD1() {
+    // 排序函數：先以房間號碼 (Rm 21, 22, 23, 31, 32, 41, 42) 排序，次以開始時間排序
+    function sortBookingsByRoomThenTime(list) {
+      return list.sort((a, b) => {
+        const indexA = ROOM_ORDER.indexOf(a.room);
+        const indexB = ROOM_ORDER.indexOf(b.room);
+        const rankA = indexA === -1 ? 999 : indexA;
+        const rankB = indexB === -1 ? 999 : indexB;
+        if (rankA !== rankB) {
+          return rankA - rankB;
+        }
+        return timeToMinutes(a.startTime) - timeToMinutes(b.startTime);
+      });
+    }
+
+    async function fetchBookingsFromD1(isManual = false) {
       const badgeText = document.getElementById('cloudStatusText');
       const badgeContainer = document.getElementById('cloudStatusBadge');
       const badgeDot = document.getElementById('cloudStatusDot');
@@ -624,7 +954,6 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (Array.isArray(data)) {
-          // 合併既有與雲端數據，防護遺失
           if (data.length > 0 || bookings.length === 0) {
             bookings = data;
             saveLocalBookings();
@@ -634,6 +963,10 @@
           if (badgeText) badgeText.textContent = "Cloudflare D1 雲端已同步";
           if (badgeContainer) badgeContainer.className = "flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200";
           if (badgeDot) badgeDot.className = "w-2 h-2 rounded-full bg-emerald-500 animate-pulse";
+
+          if (isManual) {
+            showToast("已從 Cloudflare D1 同步最新資料！", "success");
+          }
         }
       } catch (err) {
         loadLocalBookings();
@@ -641,6 +974,10 @@
         if (badgeText) badgeText.textContent = "本地暫存模式 (離線)";
         if (badgeContainer) badgeContainer.className = "flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-300";
         if (badgeDot) badgeDot.className = "w-2 h-2 rounded-full bg-slate-400";
+
+        if (isManual) {
+          showToast("目前無法連線至雲端，顯示本地暫存資料", "info");
+        }
       }
     }
 
@@ -728,12 +1065,15 @@
 
       for (let day = 1; day <= daysInMonth; day++) {
         const cellDateStr = `${selectedYear}-${(selectedMonth + 1).toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
+        const holidayName = HK_PUBLIC_HOLIDAYS[cellDateStr];
         const dayCell = document.createElement('div');
-        dayCell.className = "bg-white min-h-[110px] p-1.5 flex flex-col gap-1 border-t border-slate-100 overflow-hidden";
+        dayCell.className = `${holidayName ? 'bg-rose-50/40' : 'bg-white'} min-h-[110px] p-1.5 flex flex-col gap-1 border-t border-slate-100 overflow-hidden`;
 
         const dateHeader = document.createElement('div');
-        dateHeader.className = "text-[11px] font-bold text-slate-700 flex justify-between items-center mb-0.5";
-        dateHeader.innerHTML = `<span>${day} 日</span>`;
+        dateHeader.className = "text-[11px] font-bold text-slate-700 flex justify-between items-center mb-0.5 gap-1";
+        dateHeader.innerHTML = holidayName 
+          ? `<span class="text-rose-600">${day} 日</span><span class="text-[9px] bg-rose-100 text-rose-700 px-1 py-0.2 rounded font-bold truncate" title="${holidayName} (公眾假期)">休·${holidayName}</span>`
+          : `<span>${day} 日</span>`;
         dayCell.appendChild(dateHeader);
 
         const dayBookings = bookings.filter(b => {
@@ -742,17 +1082,16 @@
           return true;
         });
 
-        dayBookings.sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
+        totalMonthCount += dayBookings.length;
 
         if (dayBookings.length > 0) {
-          totalMonthCount += dayBookings.length;
-
-          const dayList = dayBookings.filter(b => timeToMinutes(b.startTime) < 18 * 60);
-          const nightList = dayBookings.filter(b => timeToMinutes(b.startTime) >= 18 * 60);
+          // 區分日間 (< 18:00) 與夜間 (>= 18:00)，並分別按「房間順序 -> 開始時間」排序
+          const dayList = sortBookingsByRoomThenTime(dayBookings.filter(b => timeToMinutes(b.startTime) < 1080));
+          const nightList = sortBookingsByRoomThenTime(dayBookings.filter(b => timeToMinutes(b.startTime) >= 1080));
 
           if (dayList.length > 0) {
             const daySection = document.createElement('div');
-            daySection.className = "flex flex-col gap-1 border-t border-amber-200/60 pt-1 mt-0.5";
+            daySection.className = "flex flex-col gap-1";
             
             const dayLabel = document.createElement('div');
             dayLabel.className = "text-[9px] font-bold text-amber-700 bg-amber-50 px-1 py-0.2 rounded w-max flex items-center gap-0.5 border border-amber-200/50";
@@ -790,8 +1129,9 @@
       lucide.createIcons();
     }
 
-    function getMatchingDates(startDate, endDate, selectedWeekdays) {
+    function getMatchingDates(startDate, endDate, selectedWeekdays, excludeHolidays = true) {
       const dates = [];
+      const skippedHolidays = [];
       const [sY, sM, sD] = startDate.split('-').map(Number);
       const [eY, eM, eD] = endDate.split('-').map(Number);
 
@@ -803,11 +1143,17 @@
           const yyyy = curr.getFullYear();
           const mm = (curr.getMonth() + 1).toString().padStart(2, '0');
           const dd = curr.getDate().toString().padStart(2, '0');
-          dates.push(`${yyyy}-${mm}-${dd}`);
+          const dateStr = `${yyyy}-${mm}-${dd}`;
+
+          if (excludeHolidays && HK_PUBLIC_HOLIDAYS[dateStr]) {
+            skippedHolidays.push({ date: dateStr, name: HK_PUBLIC_HOLIDAYS[dateStr] });
+          } else {
+            dates.push(dateStr);
+          }
         }
         curr.setDate(curr.getDate() + 1);
       }
-      return dates;
+      return { dates, skippedHolidays };
     }
 
     function checkConflict(room, date, startTime, endTime, excludeBookingId = null) {
@@ -850,9 +1196,13 @@
         return;
       }
 
-      const targetDates = getMatchingDates(startDate, endDate, selectedWeekdays);
+      const { dates: targetDates, skippedHolidays } = getMatchingDates(startDate, endDate, selectedWeekdays, true);
       if (targetDates.length === 0) {
-        showToast("選擇的日期範圍內沒有符合星期的日期！", "error");
+        if (skippedHolidays.length > 0) {
+          showToast(`所選日期皆為公眾假期（如 ${skippedHolidays[0].date} ${skippedHolidays[0].name}），已自動略過！`, "error");
+        } else {
+          showToast("選擇的日期範圍內沒有符合星期的日期！", "error");
+        }
         return;
       }
 
@@ -876,22 +1226,37 @@
       const totalSessions = targetDates.length;
       const createdTimestamp = new Date().toISOString();
 
-      pendingNewBookings = targetDates.map((date, i) => ({
-        id: 'b_' + Date.now() + '_' + i + '_' + Math.random().toString(36).substr(2, 5),
-        room, category, detail, date, startTime, endTime,
-        sessionIndex: i + 1, totalSessions, status: 'active',
+      pendingNewBookings = targetDates.map((date, idx) => ({
+        id: 'bk_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6),
+        room,
+        category,
+        detail,
+        date,
+        startTime,
+        endTime,
+        sessionIndex: idx + 1,
+        totalSessions: totalSessions,
+        status: 'active',
         isConfirmed: false,
         createdAt: createdTimestamp
       }));
+
+      const skippedNoticeHTML = skippedHolidays.length > 0 
+        ? `<div class="p-2 bg-rose-50 border border-rose-200 rounded-lg text-[11px] text-rose-700 font-medium">
+             <strong>🗓️ 已自動避開以下香港公眾假期（不作預約）：</strong><br>
+             ${skippedHolidays.map(h => `• ${h.date} (${h.name})`).join('<br>')}
+           </div>`
+        : '';
 
       const summaryHTML = `
         <div><strong>房間號碼：</strong> ${room}</div>
         <div><strong>分類/備註：</strong> ${category} ${detail ? `(${detail})` : ''}</div>
         <div><strong>日期範圍：</strong> ${startDate} 至 ${endDate}</div>
         <div><strong>預約時段：</strong> ${startTime} - ${endTime}</div>
-        <div><strong>預約總堂數：</strong> 共 ${totalSessions} 堂</div>
+        <div><strong>實際預約堂數：</strong> 共 ${totalSessions} 堂</div>
+        ${skippedNoticeHTML}
         <div class="mt-2 pt-2 border-t border-slate-200 text-[11px] text-slate-500 font-mono">
-          <strong>詳細日期清單：</strong><br>
+          <strong>實際預約日期清單：</strong><br>
           ${targetDates.map((d, idx) => `第 ${idx+1} 堂: ${d}`).join('<br>')}
         </div>
       `;
@@ -971,6 +1336,11 @@
       const isConf = booking.isConfirmed === true || booking.isConfirmed === 1 || booking.isConfirmed === '1' || booking.isConfirmed === 'true';
       const confirmedTag = isConf ? '<span class="text-red-600 font-bold ml-2">[確定開班]</span>' : '';
 
+      // 計算同系列（createdAt）的有效總堂數
+      const seriesActive = bookings.filter(b => b.createdAt === booking.createdAt && b.status !== 'cancelled');
+      const seriesCountSpan = document.getElementById('seriesCountSpan');
+      if (seriesCountSpan) seriesCountSpan.textContent = seriesActive.length || 1;
+
       document.getElementById('modalBookingSummary').innerHTML = `
         <div><strong>房間：</strong> ${booking.room}</div>
         <div><strong>日期：</strong> ${booking.date}</div>
@@ -991,7 +1361,8 @@
       document.getElementById('cancelRescheduleModal').classList.remove('hidden');
     };
 
-    window.rescheduleBooking = async function() {
+    // 修改預約：支援單一堂數變更，或一次過批次變更整批系列 (updateEntireSeries = true)
+    window.rescheduleBooking = async function(updateEntireSeries = false) {
       if (!targetBookingId) return;
       const booking = bookings.find(b => b.id === targetBookingId);
       if (!booking) return;
@@ -1009,46 +1380,132 @@
         return;
       }
 
-      if (checkConflict(newRoom, newDate, newStart, newEnd, targetBookingId)) {
-        showToast(`變更失敗：[${newRoom}] 在 ${newDate} ${newStart}-${newEnd} 已有預約！`, "error");
-        return;
-      }
-
       const oldCreatedAt = booking.createdAt;
 
-      booking.category = newCategory;
-      booking.detail = newDetail;
-      booking.date = newDate;
-      booking.room = newRoom;
-      booking.startTime = newStart;
-      booking.endTime = newEnd;
-      booking.status = 'active';
+      // 一次過更新整批系列 (Batch Update Entire Series)
+      if (updateEntireSeries && oldCreatedAt) {
+        const seriesActive = bookings.filter(b => b.createdAt === oldCreatedAt && b.status !== 'cancelled');
+        if (seriesActive.length === 0) return;
 
-      if (oldCreatedAt) {
-        bookings.forEach(b => {
-          if (b.createdAt === oldCreatedAt) {
-            b.isConfirmed = newIsConfirmed;
+        // 計算日期平移差值（若使用者修改了當前這一堂的日期，其餘堂數亦自動順延相同天數）
+        const oldDateObj = new Date(booking.date + "T00:00:00");
+        const newDateObj = new Date(newDate + "T00:00:00");
+        const deltaDays = Math.round((newDateObj - oldDateObj) / (1000 * 60 * 60 * 24));
+
+        // 預防衝突檢測：先驗證整批系列更新後是否會有衝突或撞正公眾假期
+        const batchConflicts = [];
+        const batchHolidayHits = [];
+        seriesActive.forEach(item => {
+          let itemNewDate = item.date;
+          if (deltaDays !== 0) {
+            const currDate = new Date(item.date + "T00:00:00");
+            currDate.setDate(currDate.getDate() + deltaDays);
+            const yyyy = currDate.getFullYear();
+            const mm = (currDate.getMonth() + 1).toString().padStart(2, '0');
+            const dd = currDate.getDate().toString().padStart(2, '0');
+            itemNewDate = `${yyyy}-${mm}-${dd}`;
+          }
+
+          if (HK_PUBLIC_HOLIDAYS[itemNewDate]) {
+            batchHolidayHits.push(`${itemNewDate} (${HK_PUBLIC_HOLIDAYS[itemNewDate]})`);
+          }
+
+          if (checkConflict(newRoom, itemNewDate, newStart, newEnd, item.id)) {
+            batchConflicts.push(`[${newRoom}] ${itemNewDate} ${newStart}-${newEnd}`);
           }
         });
-      } else {
-        booking.isConfirmed = newIsConfirmed;
-      }
 
-      saveLocalBookings();
-      renderCalendar();
-
-      closeCancelRescheduleModal();
-
-      try {
-        const res = await fetch(API_URL, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(booking)
-        });
-        if (res.ok) {
-          showToast("成功更新預約記錄並同步開班狀態！", "success");
+        if (batchHolidayHits.length > 0) {
+          showToast(`更新失敗：平移後的日期撞正公眾假期（${batchHolidayHits[0]}）！`, "error");
+          return;
         }
-      } catch (err) { console.error(err); }
+
+        if (batchConflicts.length > 0) {
+          showToast(`更新失敗：整批更新中有 ${batchConflicts.length} 堂發生時段衝突！`, "error");
+          return;
+        }
+
+        // 執行整批更新
+        const updatePromises = [];
+        seriesActive.forEach(item => {
+          if (deltaDays !== 0) {
+            const currDate = new Date(item.date + "T00:00:00");
+            currDate.setDate(currDate.getDate() + deltaDays);
+            const yyyy = currDate.getFullYear();
+            const mm = (currDate.getMonth() + 1).toString().padStart(2, '0');
+            const dd = currDate.getDate().toString().padStart(2, '0');
+            item.date = `${yyyy}-${mm}-${dd}`;
+          }
+
+          item.category = newCategory;
+          item.detail = newDetail;
+          item.room = newRoom;
+          item.startTime = newStart;
+          item.endTime = newEnd;
+          item.isConfirmed = newIsConfirmed;
+          item.status = 'active';
+
+          updatePromises.push(
+            fetch(API_URL, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(item)
+            }).catch(e => console.error(e))
+          );
+        });
+
+        saveLocalBookings();
+        renderCalendar();
+        closeCancelRescheduleModal();
+
+        await Promise.all(updatePromises);
+        showToast(`已成功一次過更新整個系列共 ${seriesActive.length} 堂預約！`, "success");
+      } 
+      // 僅變更單一堂數 (Single Session Update)
+      else {
+        if (HK_PUBLIC_HOLIDAYS[newDate]) {
+          showToast(`變更失敗：${newDate} 為香港公眾假期（${HK_PUBLIC_HOLIDAYS[newDate]}），不可預約！`, "error");
+          return;
+        }
+
+        if (checkConflict(newRoom, newDate, newStart, newEnd, targetBookingId)) {
+          showToast(`變更失敗：[${newRoom}] 在 ${newDate} ${newStart}-${newEnd} 已有預約！`, "error");
+          return;
+        }
+
+        booking.category = newCategory;
+        booking.detail = newDetail;
+        booking.date = newDate;
+        booking.room = newRoom;
+        booking.startTime = newStart;
+        booking.endTime = newEnd;
+        booking.status = 'active';
+
+        if (oldCreatedAt) {
+          bookings.forEach(b => {
+            if (b.createdAt === oldCreatedAt) {
+              b.isConfirmed = newIsConfirmed;
+            }
+          });
+        } else {
+          booking.isConfirmed = newIsConfirmed;
+        }
+
+        saveLocalBookings();
+        renderCalendar();
+        closeCancelRescheduleModal();
+
+        try {
+          const res = await fetch(API_URL, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(booking)
+          });
+          if (res.ok) {
+            showToast("成功更新單一預約記錄與開班狀態！", "success");
+          }
+        } catch (err) { console.error(err); }
+      }
 
       await recalculateSeriesSessions(oldCreatedAt);
       fetchBookingsFromD1();
@@ -1166,6 +1623,7 @@
       if (b.category === "考試") textColor = "text-blue-700 font-bold";
       if (b.category === "租房") textColor = "text-emerald-700 font-bold";
       if (b.category === "JV") textColor = "text-amber-700 font-bold";
+      if (b.category === "Meeting") textColor = "text-purple-700 font-bold";
 
       let bgStyle = isNight ? "bg-indigo-50/80 border-indigo-200/90" : "bg-amber-50/80 border-amber-200/90";
       const isCancelled = b.status === 'cancelled';
